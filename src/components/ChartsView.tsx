@@ -18,13 +18,20 @@ import { AggregatedRow, NATIONALITIES_MAP } from '../types';
 
 interface ChartsViewProps {
   aggregatedData: AggregatedRow[];
+  themePreset?: 'classic' | 'emerald-aurora';
 }
 
-export default function ChartsView({ aggregatedData }: ChartsViewProps) {
+export default function ChartsView({ aggregatedData, themePreset }: ChartsViewProps) {
+  const isEmerald = themePreset === 'emerald-aurora';
+
   if (aggregatedData.length === 0) {
     return (
-      <div className="text-center py-20 text-slate-400 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-850 rounded-3xl shadow-sm">
-        <p className="text-xs font-bold uppercase tracking-widest text-slate-500">ارفع ملف CSV لعرض الرسوم البيانية المفصلة</p>
+      <div className={`text-center py-20 border-2 border-dashed rounded-3xl shadow-sm ${
+        isEmerald 
+          ? 'bg-[#06120E] border-emerald-500/10 text-emerald-500/50' 
+          : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-850 text-slate-400'
+      }`}>
+        <p className="text-xs font-bold uppercase tracking-widest">Please upload a structured medical CSV file to load detailed graphs</p>
       </div>
     );
   }
@@ -56,8 +63,9 @@ export default function ChartsView({ aggregatedData }: ChartsViewProps) {
     const shortName = est
       .replace(' HEALTH CENTER', '')
       .replace(' HOSPITAL', '')
-      .replace('مرآز', 'مركز')
-      .replace('مستشفى', 'مستشفى');
+      .replace('مرآز', 'HC')
+      .replace('مركز', 'HC')
+      .replace('مستشفى', 'Hospital');
 
     const result: any = {
       fullName: est,
@@ -67,28 +75,34 @@ export default function ChartsView({ aggregatedData }: ChartsViewProps) {
     nationalities.forEach(nat => {
       const s = sumValues({ ESTABLISHMENT: est, NATIONALITY: nat });
       const label = NATIONALITIES_MAP[nat]?.label || nat;
-      result[`${label}_مرضى`] = s.patients;
-      result[`${label}_زيارات`] = s.visits;
+      result[`${label}_patients`] = s.patients;
+      result[`${label}_visits`] = s.visits;
     });
 
     return result;
   });
 
-  const arabicTooltipFormatter = (value: any, name: any) => {
-    const cleanName = name.replace('_مرضى', '').replace('_زيارات', '');
-    return [Number(value).toLocaleString('ar-SA'), cleanName];
+  const englishTooltipFormatter = (value: any, name: any) => {
+    const cleanName = name.replace('_patients', '').replace('_visits', '');
+    return [Number(value).toLocaleString('en-US'), cleanName];
   };
 
-  // Dynamic Height based on number of establishments
-  const chartHeight = Math.max(300, establishments.length * 52 + 80);
+  // Dynamic Height based on number of establishments - increased to make fonts and lines clear and legible
+  const chartHeight = Math.max(450, establishments.length * 68 + 100);
 
   return (
     <div className="space-y-6">
       {/* 1. Detailed Patients Chart */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-850 rounded-3xl p-6 shadow-sm">
-        <div className="border-b border-slate-100 dark:border-slate-805 pb-4 mb-5 text-right">
-          <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-            المرضى لكل مؤسسة — مفصّل حسب الجنسية
+      <div className={`border rounded-3xl p-6 shadow-sm transition-all duration-300 ${
+        isEmerald ? 'bg-white border-[#cbdcd5] text-[#1c4b3d] shadow-[0_4px_22px_0_rgba(16,185,129,0.03)]' : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-850'
+      }`}>
+        <div className={`border-b pb-4 mb-5 ${
+          isEmerald ? 'border-emerald-500/10' : 'border-slate-100 dark:border-slate-805'
+        }`}>
+          <h3 className={`text-xs font-black uppercase tracking-widest title-font ${
+            isEmerald ? 'text-[#0f533f]' : 'text-slate-400 dark:text-slate-500'
+          }`}>
+            Patients per Facility — Grouped by Nationality (المرضى لكل مؤسسة صحية — حسب الجنسية)
           </h3>
         </div>
 
@@ -97,44 +111,51 @@ export default function ChartsView({ aggregatedData }: ChartsViewProps) {
             <BarChart
               data={detailedChartData}
               layout="vertical"
-              margin={{ top: 15, right: 10, left: 20, bottom: 5 }}
+              margin={{ top: 15, right: 30, left: 25, bottom: 10 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#80808015" horizontal={true} vertical={false} />
-              <XAxis type="number" stroke="#94a3b8" fontSize={9} />
+              <CartesianGrid strokeDasharray="3 3" stroke={isEmerald ? '#10b98118' : '#80808018'} horizontal={true} vertical={true} />
+              <XAxis type="number" stroke="#334155" fontSize={12} fontWeight="bold" />
               <YAxis
                 type="category"
                 dataKey="name"
-                stroke="#94a3b8"
-                fontSize={9}
-                width={140}
+                stroke="#334155"
+                fontSize={12}
+                fontWeight="bold"
+                width={180}
                 tickLine={false}
-                orientation="right"
+                tick={{ dx: -10, textAnchor: 'end' }}
               />
               <Tooltip
-                formatter={arabicTooltipFormatter}
+                formatter={englishTooltipFormatter}
                 contentStyle={{
-                  direction: 'rtl',
-                  textAlign: 'right',
                   borderRadius: '12px',
-                  borderColor: '#f1f5f9',
-                  fontSize: '11px',
+                  borderColor: isEmerald ? '#10b98135' : '#f1f5f9',
+                  backgroundColor: isEmerald ? '#f0f7f4' : '#ffffff',
+                  color: '#0f3a2f',
+                  fontSize: '12px',
+                  fontWeight: 'bold',
                 }}
               />
               <Legend
                 verticalAlign="top"
-                height={36}
-                wrapperStyle={{ fontSize: '10px', direction: 'rtl' }}
+                height={40}
+                wrapperStyle={{ fontSize: '12px', fontWeight: 'bold' }}
               />
               {nationalities.map(nat => {
                 const info = NATIONALITIES_MAP[nat] || { label: nat, color: '#7F77DD' };
+                // Override colors for Emerald mode
+                let customColor = info.color;
+                if (isEmerald) {
+                  customColor = nat.toLowerCase().includes('oman') ? '#059669' : '#34D399';
+                }
                 return (
                   <Bar
                     key={`patients-${nat}`}
-                    dataKey={`${info.label}_مرضى`}
-                    name={`${info.label} (مرضى)`}
-                    fill={info.color}
-                    radius={[0, 3, 3, 0]}
-                    barSize={10}
+                    dataKey={`${info.label}_patients`}
+                    name={`${info.label} (Patients)`}
+                    fill={customColor}
+                    radius={[0, 4, 4, 0]}
+                    barSize={14}
                   />
                 );
               })}
@@ -144,10 +165,16 @@ export default function ChartsView({ aggregatedData }: ChartsViewProps) {
       </div>
 
       {/* 2. Detailed Visits Chart */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-850 rounded-3xl p-6 shadow-sm">
-        <div className="border-b border-slate-100 dark:border-slate-805 pb-4 mb-5 text-right">
-          <h3 className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-            الزيارات لكل مؤسسة — مفصّل حسب الجنسية
+      <div className={`border rounded-3xl p-6 shadow-sm transition-all duration-300 ${
+        isEmerald ? 'bg-white border-[#cbdcd5] text-[#1c4b3d] shadow-[0_4px_22px_0_rgba(16,185,129,0.03)]' : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-850'
+      }`}>
+        <div className={`border-b pb-4 mb-5 ${
+          isEmerald ? 'border-emerald-500/10' : 'border-slate-100 dark:border-slate-805'
+        }`}>
+          <h3 className={`text-xs font-black uppercase tracking-widest title-font ${
+            isEmerald ? 'text-[#0f533f]' : 'text-slate-400 dark:text-slate-500'
+          }`}>
+            Visits per Facility — Grouped by Nationality (الزيارات لكل مؤسسة صحية — حسب الجنسية)
           </h3>
         </div>
 
@@ -156,44 +183,54 @@ export default function ChartsView({ aggregatedData }: ChartsViewProps) {
             <BarChart
               data={detailedChartData}
               layout="vertical"
-              margin={{ top: 15, right: 10, left: 20, bottom: 5 }}
+              margin={{ top: 15, right: 30, left: 25, bottom: 10 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#80808015" horizontal={true} vertical={false} />
-              <XAxis type="number" stroke="#94a3b8" fontSize={9} />
+              <CartesianGrid strokeDasharray="3 3" stroke={isEmerald ? '#10b98118' : '#80808018'} horizontal={true} vertical={true} />
+              <XAxis type="number" stroke="#334155" fontSize={12} fontWeight="bold" />
               <YAxis
                 type="category"
                 dataKey="name"
-                stroke="#94a3b8"
-                fontSize={9}
-                width={140}
+                stroke="#334155"
+                fontSize={12}
+                fontWeight="bold"
+                width={180}
                 tickLine={false}
-                orientation="right"
+                tick={{ dx: -10, textAnchor: 'end' }}
               />
               <Tooltip
-                formatter={arabicTooltipFormatter}
+                formatter={englishTooltipFormatter}
                 contentStyle={{
-                  direction: 'rtl',
-                  textAlign: 'right',
                   borderRadius: '12px',
-                  borderColor: '#f1f5f9',
-                  fontSize: '11px',
+                  borderColor: isEmerald ? '#10b98135' : '#f1f5f9',
+                  backgroundColor: isEmerald ? '#f0f7f4' : '#ffffff',
+                  color: '#0f3a2f',
+                  fontSize: '12px',
+                  fontWeight: 'bold',
                 }}
               />
               <Legend
                 verticalAlign="top"
-                height={36}
-                wrapperStyle={{ fontSize: '10px', direction: 'rtl' }}
+                height={40}
+                wrapperStyle={{ fontSize: '12px', fontWeight: 'bold' }}
               />
               {nationalities.map(nat => {
-                const info = NATIONALITIES_MAP[nat] || { label: nat, color: '#7F77DD' };
+                const info = NATIONALITIES_MAP[nat] || { label: nat, color: '#10B981' };
+                // Override colors for Emerald mode
+                let customColor = info.color;
+                if (isEmerald) {
+                  customColor = nat.toLowerCase().includes('oman') ? '#0F766E' : '#14B8A6';
+                } else {
+                  // Fallback: slightly different shade from patients to differentiate visits
+                  customColor = info.color === '#2E93FA' ? '#1D9E75' : '#8A82F1';
+                }
                 return (
                   <Bar
                     key={`visits-${nat}`}
-                    dataKey={`${info.label}_زيارات`}
-                    name={`${info.label} (زيارات)`}
-                    fill={info.color}
-                    radius={[0, 3, 3, 0]}
-                    barSize={10}
+                    dataKey={`${info.label}_visits`}
+                    name={`${info.label} (Visits)`}
+                    fill={customColor}
+                    radius={[0, 4, 4, 0]}
+                    barSize={14}
                   />
                 );
               })}

@@ -4,17 +4,26 @@
  */
 
 import React from 'react';
-import { AggregatedRow, NATIONALITIES_MAP, MONTHS_AR } from '../types';
+import { AggregatedRow, NATIONALITIES_MAP, MONTHS_EN } from '../types';
 
 interface TableViewProps {
   aggregatedData: AggregatedRow[];
+  themePreset?: 'classic' | 'emerald-aurora';
 }
 
-export default function TableView({ aggregatedData }: TableViewProps) {
+export default function TableView({ aggregatedData, themePreset }: TableViewProps) {
+  const isEmerald = themePreset === 'emerald-aurora';
+
   if (aggregatedData.length === 0) {
     return (
-      <div className="text-center py-20 text-slate-450 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-850 rounded-3xl shadow-sm">
-        <p className="text-xs font-bold uppercase tracking-widest text-[#2f4f4f]">ارفع ملف CSV لعرض الجدول التفصيلي</p>
+      <div className={`text-center py-20 border rounded-3xl shadow-sm ${
+        isEmerald 
+          ? 'bg-[#06120E] border-emerald-500/10 text-slate-400' 
+          : 'text-slate-450 bg-white dark:bg-slate-900 border-slate-105 dark:border-slate-855'
+      }`}>
+        <p className={`text-xs font-bold uppercase tracking-widest ${isEmerald ? 'text-emerald-400' : 'text-slate-500'}`}>
+          Upload CSV to View Detailed Ledger
+        </p>
       </div>
     );
   }
@@ -31,7 +40,7 @@ export default function TableView({ aggregatedData }: TableViewProps) {
         const [mo, yr] = m.split('_').map(Number);
         return {
           key: m,
-          label: `${MONTHS_AR[mo] || mo} ${yr}`,
+          label: `${MONTHS_EN[mo] || mo} ${yr}`,
           year: yr,
           month: mo,
         };
@@ -55,7 +64,7 @@ export default function TableView({ aggregatedData }: TableViewProps) {
   };
 
   const formatNumber = (n: number) => {
-    return n === 0 ? '—' : n.toLocaleString('ar-SA');
+    return n === 0 ? '—' : n.toLocaleString('en-US');
   };
 
   const nationalities = getUnique('NATIONALITY');
@@ -88,54 +97,68 @@ export default function TableView({ aggregatedData }: TableViewProps) {
   const averagePatientsPerRow = calculatedRowsCount > 0 ? (calculatedTotalPatients / calculatedRowsCount) : 0;
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-105 dark:border-slate-850 rounded-3xl p-6 shadow-sm">
-      <div className="mb-4 text-right flex items-center justify-between flex-wrap gap-4" dir="rtl">
+    <div className={`border rounded-3xl p-6 shadow-sm transition-all duration-300 ${
+      isEmerald 
+        ? 'bg-white border-[#cbdcd5] text-[#1c4b3d] shadow-[0_4px_22px_0_rgba(16,185,129,0.03)]' 
+        : 'bg-white dark:bg-slate-900 border-slate-105 dark:border-slate-855'
+    }`}>
+      <div className="mb-4 flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h3 className="text-sm font-extrabold text-slate-800 dark:text-white tracking-tight mb-1">
-            الجدول التفصيلي الدوري والمجموع التراكمي للمؤسسات
+          <h3 className={`text-sm font-extrabold tracking-tight mb-1 ${isEmerald ? 'text-[#0f533f]' : 'text-slate-800 dark:text-white'}`}>
+            Detailed Period Ledger & Cumulative Totals (دفتر الأستاذ التفصيلي وإجمالي الفترات)
           </h3>
           <p className="text-[10px] text-slate-400">
-            تم احتساب متوسط المرضى شهرياً للمؤسسة بقيمة <span className="font-mono text-blue-600 dark:text-blue-400 font-extrabold">{Math.round(averagePatientsPerRow).toLocaleString('ar-SA')}</span> مريض. المؤسسات المعلمة بنجمة تزيد عن هذا المتوسط.
+            The calculated monthly average is <span className={`font-mono font-extrabold ${isEmerald ? 'text-[#059669]' : 'text-blue-500'}`}>{Math.round(averagePatientsPerRow).toLocaleString('en-US')}</span> patients. Starred items represent facilities exceeding this threshold.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-block w-3 h-3 rounded bg-amber-500/10 border border-amber-350 animate-pulse" />
-          <span className="text-[10px] font-bold text-slate-500">نشاط مرتفع (فوق المتوسط الجاري)</span>
+          <span className={`inline-block w-3 h-3 rounded animate-pulse ${isEmerald ? 'bg-emerald-500/10 border border-emerald-400/40' : 'bg-amber-500/10 border border-amber-305'}`} />
+          <span className="text-[10px] font-bold text-slate-500">High Outpatient Activity Threshold</span>
         </div>
       </div>
 
-      <div className="overflow-x-auto w-full border border-slate-100 dark:border-slate-800 rounded-2xl scrollbar-thin">
+      <div className={`overflow-x-auto w-full border rounded-2xl scrollbar-thin ${
+        isEmerald ? 'border-emerald-600/15' : 'border-slate-100 dark:border-slate-800'
+      }`}>
         <table className="w-full text-xs text-center border-collapse">
           {/* Main Top Header */}
           <thead>
-            <tr className="bg-slate-900 text-slate-300">
-              <th className="py-3 px-3 border-r border-slate-800 font-semibold" rowSpan={2}>الشهر</th>
-              <th className="py-3 px-3 border-r border-slate-800 font-semibold text-right pr-4" rowSpan={2}>المؤسسة الصحية</th>
+            <tr className={isEmerald ? 'bg-[#cbdcd5] text-[#0f3a2f] border-b border-[#cbdcd5]' : 'bg-slate-900 text-slate-300'}>
+              <th className={`py-4 px-3 font-bold border-r ${isEmerald ? 'border-[#cbdcd5] text-[#0f3a2f]' : 'border-slate-800'}`} rowSpan={2}>Month (الشهر)</th>
+              <th className={`py-4 px-3 font-bold text-left pl-4 border-r ${isEmerald ? 'border-[#cbdcd5] text-[#0f3a2f]' : 'border-slate-800'}`} rowSpan={2}>Medical Establishment (المؤسسة الصحية)</th>
               {nationalities.map((nat) => (
-                <th key={nat} className="py-2.5 px-3 border-r border-slate-800 font-bold bg-slate-800 text-white" colSpan={2}>
+                <th key={nat} className={`py-3 px-3 font-black border-r ${
+                  isEmerald ? 'bg-[#dbeae3] border-[#cbdcd5] text-[#0d3429]' : 'bg-slate-800 text-white border-slate-800'
+                }`} colSpan={2}>
                   {NATIONALITIES_MAP[nat]?.label || nat}
                 </th>
               ))}
-              <th className="py-2.5 px-3 border-r border-slate-800 font-bold bg-blue-600 text-white" colSpan={2}>
-                الإجمالي
+              <th className={`py-3 px-3 font-black text-white border-r ${
+                isEmerald ? 'bg-[#10b981] border-[#cbdcd5]' : 'bg-blue-600 border-slate-800'
+              }`} colSpan={2}>
+                Total (الإجمالي)
               </th>
             </tr>
-            <tr className="bg-slate-800 text-slate-350">
+            <tr className={isEmerald ? 'bg-[#ebf4f0] text-[#14473a]' : 'bg-slate-800 text-slate-350'}>
               {nationalities.map((nat) => (
                 <React.Fragment key={nat}>
-                  <th className="py-2 px-2 border-r border-slate-700 font-normal text-[10px]">مرضى</th>
-                  <th className="py-2 px-2 border-r border-slate-700 font-normal text-[10px]">زيارات</th>
+                  <th className={`py-2.5 px-2 font-bold text-[10px] border-r ${isEmerald ? 'border-[#cbdcd5]' : 'border-slate-700'}`}>عدد المرضى</th>
+                  <th className={`py-2.5 px-2 font-bold text-[10px] border-r ${isEmerald ? 'border-[#cbdcd5]' : 'border-slate-700'}`}>عدد الزيارات</th>
                 </React.Fragment>
               ))}
-              <th className="py-2 px-2 border-r border-slate-700 font-bold text-[10px] bg-blue-700 text-white">مرضى</th>
-              <th className="py-2 px-2 border-r border-slate-700 font-bold text-[10px] bg-blue-700 text-white">زيارات</th>
+              <th className={`py-2.5 px-2 font-bold text-[10px] text-white border-r ${
+                isEmerald ? 'bg-[#0f9f6e]' : 'bg-blue-750'
+              }`}>عدد المرضى</th>
+              <th className={`py-2.5 px-2 font-bold text-[10px] text-white border-r ${
+                isEmerald ? 'bg-[#0f9f6e]' : 'bg-blue-750'
+              }`}>عدد الزيارات</th>
             </tr>
           </thead>
 
           {/* Table Body Content */}
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {monthList.map((m) => {
+          <tbody className={`divide-y ${isEmerald ? 'divide-[#cbdcd5]/80' : 'divide-slate-100 dark:divide-slate-800'}`}>
+            {monthList.map((m, mIndex) => {
               const moStr = String(m.month);
               const yrStr = String(m.year);
 
@@ -147,8 +170,56 @@ export default function TableView({ aggregatedData }: TableViewProps) {
                 monthNatBreakdown[n] = { p: 0, v: 0 };
               });
 
+              const showSubHeader = mIndex > 0;
+
               return (
                 <React.Fragment key={m.key}>
+                  {showSubHeader && (
+                    <>
+                      <tr className={isEmerald ? 'bg-[#cbdcd5] text-[#0f3a2f] border-b border-[#cbdcd5]' : 'bg-slate-900 text-slate-350 border-b border-slate-800'}>
+                        <td
+                           className={`font-black text-center border-l font-sans p-2.5 select-none text-xs border-b border-t ${
+                             isEmerald 
+                               ? 'bg-[#f4fbfc] text-[#0f533f] border-[#cbdcd5]'
+                               : 'bg-slate-100 dark:bg-slate-800 text-blue-600 dark:text-blue-400 border-slate-205 font-extrabold'
+                           }`}
+                           rowSpan={establishments.length + 3}
+                           style={{ verticalAlign: 'middle' }}
+                        >
+                          {m.label}
+                        </td>
+                        <th className={`py-3 px-3 font-bold text-left pl-4 border-r ${isEmerald ? 'border-[#cbdcd5] text-[#0f3a2f]' : 'border-slate-800 text-slate-200 bg-slate-800'}`} rowSpan={2}>
+                          Medical Establishment (المؤسسة الصحية)
+                        </th>
+                        {nationalities.map((nat) => (
+                          <th key={nat} className={`py-2.5 px-3 font-black border-r ${
+                            isEmerald ? 'bg-[#dbeae3] border-[#cbdcd5] text-[#0d3429]' : 'bg-slate-800 text-white border-slate-800'
+                          }`} colSpan={2}>
+                            {NATIONALITIES_MAP[nat]?.label || nat}
+                          </th>
+                        ))}
+                        <th className={`py-2.5 px-3 font-black text-white border-r ${
+                          isEmerald ? 'bg-[#10b981] border-[#cbdcd5]' : 'bg-blue-600 border-slate-800'
+                        }`} colSpan={2}>
+                          Total (الإجمالي)
+                        </th>
+                      </tr>
+                      <tr className={isEmerald ? 'bg-[#ebf4f0] text-[#14473a]' : 'bg-slate-800 text-slate-350 border-b border-slate-805'}>
+                        {nationalities.map((nat) => (
+                          <React.Fragment key={nat}>
+                            <th className={`py-2 px-2 font-bold text-[10px] border-r ${isEmerald ? 'border-[#cbdcd5]' : 'border-slate-700'}`}>عدد المرضى</th>
+                            <th className={`py-2 px-2 font-bold text-[10px] border-r ${isEmerald ? 'border-[#cbdcd5]' : 'border-slate-700'}`}>عدد الزيارات</th>
+                          </React.Fragment>
+                        ))}
+                        <th className={`py-2 px-2 font-bold text-[10px] text-white border-r ${
+                          isEmerald ? 'bg-[#0f9f6e]' : 'bg-blue-750'
+                        }`}>عدد المرضى</th>
+                        <th className={`py-2 px-2 font-bold text-[10px] text-white border-r ${
+                          isEmerald ? 'bg-[#0f9f6e]' : 'bg-blue-750'
+                        }`}>عدد الزيارات</th>
+                      </tr>
+                    </>
+                  )}
                   {establishments.map((est, ei) => {
                     let rowP = 0;
                     let rowV = 0;
@@ -190,49 +261,71 @@ export default function TableView({ aggregatedData }: TableViewProps) {
                     return (
                       <tr 
                         key={est} 
-                        className={`hover:bg-slate-50/80 dark:hover:bg-slate-900/40 text-[11px] transition-all duration-150 ${
+                        className={`text-[11px] transition-all duration-150 ${
                           isHighVolume 
-                            ? 'bg-amber-500/5 dark:bg-amber-400/5 border-r-2 border-r-amber-500' 
-                            : ''
+                            ? isEmerald
+                              ? 'bg-emerald-500/5 hover:bg-emerald-500/10 border-l-2 border-l-emerald-600'
+                              : 'bg-amber-500/5 dark:bg-amber-400/5 border-l-2 border-l-amber-500 hover:bg-slate-50/80 dark:hover:bg-slate-900/40' 
+                            : isEmerald
+                              ? 'hover:bg-emerald-500/5'
+                              : 'hover:bg-slate-50/80 dark:hover:bg-slate-900/40'
                         }`}
                       >
                         {/* Span Month Name over all establishments + month sum row */}
-                        {ei === 0 && (
+                        {ei === 0 && !showSubHeader && (
                           <td
-                             className="bg-slate-105/60 dark:bg-slate-800/40 text-blue-600 dark:text-blue-400 font-bold text-center border-l font-sans p-2.5 select-none border-b border-t border-slate-200"
+                             className={`font-black text-center border-l font-sans p-2.5 select-none text-xs border-b border-t ${
+                               isEmerald 
+                                 ? 'bg-[#f4fbfc] text-[#0f533f] border-[#cbdcd5] font-black'
+                                 : 'bg-slate-50 dark:bg-slate-800 text-blue-600 dark:text-blue-400 border-slate-205 font-extrabold'
+                             }`}
                              rowSpan={establishments.length + 1}
                              style={{ verticalAlign: 'middle' }}
                           >
                             {m.label}
                           </td>
                         )}
-                        <td className="p-2 border-r text-right font-semibold text-slate-800 dark:text-slate-350 pr-3 select-all">
+                        <td className={`p-2 border-r text-left font-bold pr-3 select-all ${
+                          isEmerald ? 'border-[#cbdcd5] text-slate-700' : 'border-slate-100 text-slate-800 dark:text-slate-355'
+                        }`}>
                           <div className="flex items-center justify-between gap-2">
                             <span>{est}</span>
                             {isHighVolume && (
                               <span 
-                                className="px-2 py-0.5 text-[8.5px] font-extrabold text-amber-700 bg-amber-100 dark:text-amber-350 dark:bg-amber-950/40 rounded-lg tracking-tighter shrink-0 border border-amber-205 dark:border-amber-800"
-                                title={`نشاط فوق المتوقع (${rowP.toLocaleString('ar-SA')} مريض)`}
+                                className={`px-2 py-0.5 text-[8.5px] font-extrabold rounded-lg tracking-tighter shrink-0 border ${
+                                  isEmerald
+                                    ? 'text-emerald-700 bg-emerald-55 border-emerald-500/20'
+                                    : 'text-amber-700 bg-amber-100 border-amber-205 dark:text-amber-305 dark:bg-amber-950/40 dark:border-amber-800'
+                                }`}
+                                title={`Activity exceeds standard threshold average (${rowP.toLocaleString('en-US')} Patients)`}
                               >
-                                ★ نشط جدًا
+                                ★ Active Facility
                               </span>
                             )}
                           </div>
                         </td>
                         {rowNats.map((val, idx) => (
                           <React.Fragment key={idx}>
-                            <td className="p-2 border-r font-mono text-slate-600 dark:text-slate-350">
+                            <td className={`p-2 border-r font-mono font-bold ${isEmerald ? 'border-[#cbdcd5] text-[#1c4b3d]' : 'text-slate-600 dark:text-slate-350'}`}>
                               {formatNumber(val.patients)}
                             </td>
-                            <td className="p-2 border-r font-mono text-slate-500 dark:text-slate-400">
+                            <td className={`p-2 border-r font-mono ${isEmerald ? 'border-[#cbdcd5] text-slate-500' : 'text-slate-500 dark:text-slate-400'}`}>
                               {formatNumber(val.visits)}
                             </td>
                           </React.Fragment>
                         ))}
-                        <td className="p-2 border-r font-bold font-mono text-slate-850 dark:text-white bg-slate-50/50 dark:bg-slate-900/30">
+                        <td className={`p-2 border-r font-bold font-mono ${
+                          isEmerald 
+                            ? 'border-[#cbdcd5] bg-emerald-50/40 text-emerald-700' 
+                            : 'text-slate-850 dark:text-white bg-slate-50/50 dark:bg-slate-900/30'
+                        }`}>
                           {formatNumber(rowP)}
                         </td>
-                        <td className="p-2 border-r font-bold font-mono text-slate-600 dark:text-slate-450 bg-slate-50/50 dark:bg-slate-900/30">
+                        <td className={`p-2 border-r font-bold font-mono ${
+                          isEmerald 
+                            ? 'border-[#cbdcd5] bg-emerald-50/30 text-teal-700' 
+                            : 'text-slate-600 dark:text-slate-450 bg-slate-50/50 dark:bg-slate-900/30'
+                        }`}>
                           {formatNumber(rowV)}
                         </td>
                       </tr>
@@ -240,25 +333,29 @@ export default function TableView({ aggregatedData }: TableViewProps) {
                   })}
 
                   {/* Monthly Subtotal Row */}
-                  <tr className="bg-blue-50/50 dark:bg-blue-950/20 font-bold border-b-2 border-slate-200 dark:border-slate-855 text-[11px] text-blue-900 dark:text-blue-300">
-                    <td className="p-2.5 text-right font-bold pr-3">
-                      مجموع {m.label}
+                  <tr className={`font-black border-b border-t text-[11px] ${
+                    isEmerald 
+                      ? 'bg-[#e3f0ea] text-[#0f533f] border-[#cbdcd5]' 
+                      : 'bg-blue-50/50 dark:bg-blue-950/20 text-blue-900 dark:text-blue-300 border-slate-205 dark:border-slate-855'
+                  }`}>
+                    <td className="p-3 text-left font-black pl-3 border-r border-[#cbdcd5]">
+                      Subtotal - {m.label}
                     </td>
                     {nationalities.map(n => (
                       <React.Fragment key={n}>
-                        <td className="p-2.5 font-mono" key={`mp-${n}`}>
-                          {monthNatBreakdown[n].p.toLocaleString('ar-SA')}
+                        <td className="p-3 font-mono font-black border-r border-[#cbdcd5]" key={`mp-${n}`}>
+                          {monthNatBreakdown[n].p.toLocaleString('en-US')}
                         </td>
-                        <td className="p-2.5 font-mono" key={`mv-${n}`}>
-                          {monthNatBreakdown[n].v.toLocaleString('ar-SA')}
+                        <td className="p-3 font-mono font-bold border-r border-[#cbdcd5]" key={`mv-${n}`}>
+                          {monthNatBreakdown[n].v.toLocaleString('en-US')}
                         </td>
                       </React.Fragment>
                     ))}
-                    <td className="p-2.5 font-mono font-extrabold bg-blue-50/80 dark:bg-blue-950/30">
-                      {monthP.toLocaleString('ar-SA')}
+                    <td className={`p-3 font-mono font-black border-r ${isEmerald ? 'bg-emerald-100 border-[#cbdcd5] text-[#0e4837]' : 'bg-blue-50/80 dark:bg-blue-950/30'}`}>
+                      {monthP.toLocaleString('en-US')}
                     </td>
-                    <td className="p-2.5 font-mono font-extrabold bg-blue-50/80 dark:bg-blue-950/30">
-                      {monthV.toLocaleString('ar-SA')}
+                    <td className={`p-3 font-mono font-black border-r ${isEmerald ? 'bg-emerald-100 border-[#cbdcd5] text-[#0e4837]' : 'bg-blue-50/80 dark:bg-blue-950/30'}`}>
+                      {monthV.toLocaleString('en-US')}
                     </td>
                   </tr>
                 </React.Fragment>
@@ -266,60 +363,97 @@ export default function TableView({ aggregatedData }: TableViewProps) {
             })}
 
             {/* Separator row for overall establishment cumulative sums */}
-            <tr className="bg-slate-800 text-slate-300 font-bold select-none text-[11px]">
-              <td colSpan={2 + nationalities.length * 2 + 2} className="py-2.5 px-3 text-right">
-                إجمالي كل مؤسسة عبر جميع الأشهر
+            <tr className={`font-extrabold select-none text-[11px] ${isEmerald ? 'bg-[#cbdcd5] text-[#0f3a2f] border-y border-[#cbdcd5]' : 'bg-slate-800 text-slate-300'}`}>
+              <td colSpan={2 + nationalities.length * 2 + 2} className="py-3 px-3 text-left pl-4 uppercase tracking-wider font-extrabold">
+                Cumulative Period Totals per Healthcare Establishment (إجمالي الفترات التراكمي لكل مؤسسة صحية)
               </td>
+            </tr>
+
+            {/* Sub-header specifically for Cumulative Totals section to align columns */}
+            <tr className={isEmerald ? 'bg-[#dbeae3] text-[#0f3a2f] border-b border-[#cbdcd5]' : 'bg-slate-900 text-slate-300 border-b border-slate-800'}>
+              <th className={`py-3.5 px-3 font-bold text-left pl-4 border-r ${isEmerald ? 'border-[#cbdcd5] text-[#0f3a2f]' : 'border-slate-800 text-slate-200 bg-slate-800'}`} colSpan={2} rowSpan={2}>
+                Medical Establishment (المؤسسة الصحية)
+              </th>
+              {nationalities.map((nat) => (
+                <th key={`cum-h1-${nat}`} className={`py-2.5 px-3 font-black border-r ${
+                  isEmerald ? 'bg-[#e3f0ea] border-[#cbdcd5] text-[#0d3429]' : 'bg-slate-800 text-white border-slate-800'
+                }`} colSpan={2}>
+                  {NATIONALITIES_MAP[nat]?.label || nat}
+                </th>
+              ))}
+              <th className={`py-2.5 px-3 font-black text-white border-r ${
+                isEmerald ? 'bg-[#10b981] border-[#cbdcd5]' : 'bg-blue-600 border-slate-800'
+              }`} colSpan={2}>
+                Total (الإجمالي)
+              </th>
+            </tr>
+            <tr className={isEmerald ? 'bg-[#ebf4f0] text-[#14473a]' : 'bg-slate-800 text-slate-350 border-b border-[#slate-700]'}>
+              {nationalities.map((nat) => (
+                <React.Fragment key={`cum-h2-${nat}`}>
+                  <th className={`py-2 px-2 font-bold text-[10px] border-r ${isEmerald ? 'border-[#cbdcd5]' : 'border-slate-705'}`}>عدد المرضى</th>
+                  <th className={`py-2 px-2 font-bold text-[10px] border-r ${isEmerald ? 'border-[#cbdcd5]' : 'border-slate-705'}`}>عدد الزيارات</th>
+                </React.Fragment>
+              ))}
+              <th className={`py-2 px-2 font-bold text-[10px] text-white border-r ${
+                isEmerald ? 'bg-[#0f9f6e]' : 'bg-blue-750'
+              }`}>عدد المرضى</th>
+              <th className={`py-2 px-2 font-bold text-[10px] text-white border-r ${
+                isEmerald ? 'bg-[#0f9f6e]' : 'bg-blue-750'
+              }`}>عدد الزيارات</th>
             </tr>
 
             {/* Render establishment cumulative rows */}
             {establishments.map(est => {
               const totals = estTotals[est];
               return (
-                <tr key={`overall-${est}`} className="bg-emerald-50/50 dark:bg-emerald-950/20 font-bold text-[11px] text-emerald-900 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors">
-                  <td colSpan={2} className="p-2 text-right pr-3 font-bold border-r">
+                <tr key={`overall-${est}`} className={`font-bold text-[11px] transition-colors ${
+                  isEmerald 
+                    ? 'bg-emerald-50/20 text-[#133e31] hover:bg-emerald-100/30 border-b border-[#cbdcd5]/80' 
+                    : 'bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-900 dark:text-emerald-300 hover:bg-emerald-55 dark:hover:bg-emerald-950/40 border-b border-slate-100 dark:border-slate-800'
+                }`}>
+                  <td colSpan={2} className={`p-2.5 text-left pl-4 font-bold border-r ${isEmerald ? 'border-[#cbdcd5]' : ''}`}>
                     {est}
                   </td>
                   {nationalities.map(n => (
                     <React.Fragment key={`overall-nat-${est}-${n}`}>
-                      <td className="p-2 font-mono border-r">
-                        {totals.natBreakdown[n].p.toLocaleString('ar-SA')}
+                      <td className={`p-2.5 font-mono border-r ${isEmerald ? 'border-[#cbdcd5]' : ''}`}>
+                        {totals.natBreakdown[n].p.toLocaleString('en-US')}
                       </td>
-                      <td className="p-2 font-mono border-r">
-                        {totals.natBreakdown[n].v.toLocaleString('ar-SA')}
+                      <td className={`p-2.5 font-mono border-r ${isEmerald ? 'border-[#cbdcd5] text-slate-500' : ''}`}>
+                        {totals.natBreakdown[n].v.toLocaleString('en-US')}
                       </td>
                     </React.Fragment>
                   ))}
-                  <td className="p-2 font-mono font-extrabold border-r bg-emerald-100/50 dark:bg-[#3B6D11]/10">
-                    {totals.patients.toLocaleString('ar-SA')}
+                  <td className={`p-2.5 font-mono font-extrabold border-r ${isEmerald ? 'border-[#cbdcd5] bg-emerald-100/50 text-[#0f533f]' : 'bg-emerald-100/50 dark:bg-[#3B6D11]/10'}`}>
+                    {totals.patients.toLocaleString('en-US')}
                   </td>
-                  <td className="p-2 font-mono font-extrabold border-r bg-emerald-100/50 dark:bg-[#3B6D11]/10">
-                    {totals.visits.toLocaleString('ar-SA')}
+                  <td className={`p-2.5 font-mono font-extrabold border-r ${isEmerald ? 'border-[#cbdcd5] bg-emerald-100/50 text-[#0f533f]' : 'bg-emerald-100/50 dark:bg-[#3B6D11]/10'}`}>
+                    {totals.visits.toLocaleString('en-US')}
                   </td>
                 </tr>
               );
             })}
 
             {/* GRAND TOTAL ROW */}
-            <tr className="bg-slate-900 text-white font-extrabold text-xs select-all">
-              <td colSpan={2} className="py-3.5 px-3 text-right pr-4 font-extrabold border-0">
-                المجموع الكلي
+            <tr className={`font-black text-xs select-all ${isEmerald ? 'bg-[#124233] text-white border-t border-[#cbdcd5]' : 'bg-slate-900 text-white'}`}>
+              <td colSpan={2} className="py-4.5 px-3 text-left pl-4 font-black border-0 uppercase tracking-widest text-[#56fca5]">
+                GRAND TOTAL (الإجمالي العام)
               </td>
               {nationalities.map(n => (
                 <React.Fragment key={`grand-nat-${n}`}>
-                  <td className="p-2 font-mono border-0">
-                    {grandNatBreakdown[n].p.toLocaleString('ar-SA')}
+                  <td className="p-3 font-mono border-0">
+                    {grandNatBreakdown[n].p.toLocaleString('en-US')}
                   </td>
-                  <td className="p-2 font-mono border-0">
-                    {grandNatBreakdown[n].v.toLocaleString('ar-SA')}
+                  <td className="p-3 font-mono border-0 text-[#a3e2cb]">
+                    {grandNatBreakdown[n].v.toLocaleString('en-US')}
                   </td>
                 </React.Fragment>
               ))}
-              <td className="p-2 font-mono font-extrabold border-0 bg-blue-600">
-                {grandP.toLocaleString('ar-SA')}
+              <td className={`p-3 font-mono font-extrabold border-0 text-white ${isEmerald ? 'bg-[#0f9f6e]' : 'bg-blue-600'}`}>
+                {grandP.toLocaleString('en-US')}
               </td>
-              <td className="p-2 font-mono font-extrabold border-0 bg-blue-600">
-                {grandV.toLocaleString('ar-SA')}
+              <td className={`p-3 font-mono font-extrabold border-0 text-white ${isEmerald ? 'bg-[#0b8058]' : 'bg-blue-600'}`}>
+                {grandV.toLocaleString('en-US')}
               </td>
             </tr>
           </tbody>

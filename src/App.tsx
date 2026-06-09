@@ -18,7 +18,8 @@ import {
   X,
   FileText,
   Search,
-  Filter
+  Filter,
+  Sparkles
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -29,7 +30,7 @@ import TableView from './components/TableView';
 import ChartsView from './components/ChartsView';
 
 import { parseCSV, aggregateRows, mergeAggregatedData } from './utils/csvParser';
-import { ViewType, UploadedFile, AggregatedRow, NATIONALITIES_MAP, MONTHS_AR } from './types';
+import { ViewType, UploadedFile, AggregatedRow, NATIONALITIES_MAP, MONTHS_EN } from './types';
 
 const STORE_KEY = 'hDash_agg_v3';
 const STORE_FILES = 'hDash_files_v3';
@@ -39,8 +40,23 @@ export default function App() {
   const [loadedFiles, setLoadedFiles] = useState<UploadedFile[]>([]);
   const [aggregatedData, setAggregatedData] = useState<AggregatedRow[]>([]);
   
+  // Custom Visual Theme Preset: classic vs. futuristic glassmorphic emerald aurora
+  const [themePreset, setThemePreset] = useState<'classic' | 'emerald-aurora'>(() => {
+    return (localStorage.getItem('hDash_theme_preset') as 'classic' | 'emerald-aurora') || 'classic';
+  });
+
+  const toggleThemePreset = () => {
+    setThemePreset(prev => {
+      const next = prev === 'classic' ? 'emerald-aurora' : 'classic';
+      localStorage.setItem('hDash_theme_preset', next);
+      triggerToast(`Theme switched to: ${next === 'classic' ? 'Classic Clinical' : 'Emerald Aurora Space'}`);
+      return next;
+    });
+  };
+
   // New Filter / Search States
   const [searchTerm, setSearchTerm] = useState('');
+
   
   // Custom export states
   const [showExportModal, setShowExportModal] = useState(false);
@@ -135,7 +151,7 @@ export default function App() {
     try {
       const rows = parseCSV(text);
       if (rows.length === 0) {
-        triggerDebug(`الملف فارغ أو لم نتمكن من قراءته بشكل صحيح: ${filename}`);
+        triggerDebug(`The file is empty or cannot be read correctly: ${filename}`);
         return;
       }
 
@@ -150,14 +166,14 @@ export default function App() {
 
       if (!hasPatient || !hasVisit || !hasEst || !hasNat) {
         triggerDebug(
-          `الأعمدة المطلوبة غير متوفرة في الملف (${filename}). الأعمدة الحالية: ${Object.keys(sample).join(', ')}`
+          `Required columns are missing in the file (${filename}). Found columns: ${Object.keys(sample).join(', ')}`
         );
         return;
       }
 
       const fileAgg = aggregateRows(rows);
       if (fileAgg.length === 0) {
-        triggerDebug(`لم نتمكن من استخلاص بيانات مجمّعة صالحة من الملف: ${filename}`);
+        triggerDebug(`Could not extract valid aggregated indicators from file: ${filename}`);
         return;
       }
 
@@ -175,9 +191,9 @@ export default function App() {
         return updated;
       });
 
-      triggerToast(`✓ تم رفع الملف بنجاح: ${filename} (${rows.length.toLocaleString('ar-SA')} سجل)`);
+      triggerToast(`✓ File loaded successfully: ${filename} (${rows.length.toLocaleString('en-US')} records)`);
     } catch (err: any) {
-      triggerDebug(`حدث خطأ أثناء معالجة ملف ${filename}: ${err.message}`);
+      triggerDebug(`An error occurred while processing file ${filename}: ${err.message}`);
     }
   };
 
@@ -189,7 +205,7 @@ export default function App() {
     fileList.forEach(file => {
       // Check if file already exists in our active array
       if (loadedFiles.some(f => f.name === file.name)) {
-        triggerToast(`الملف مرفوع مسبقاً: ${file.name}`);
+        triggerToast(`File already uploaded: ${file.name}`);
         return;
       }
 
@@ -199,7 +215,7 @@ export default function App() {
         handleCSVText(text, file.name);
       };
       reader.onerror = () => {
-        triggerDebug(`فشل قراءة الملف من القرص: ${file.name}`);
+        triggerDebug(`Failed to read file from disk: ${file.name}`);
       };
       reader.readAsText(file, 'UTF-8');
     });
@@ -219,15 +235,15 @@ export default function App() {
 
     setLoadedFiles(remainingFiles);
     setAggregatedData(newAgg);
-    triggerToast(`تم إزالة الملف: ${filename}`);
+    triggerToast(`Removed file: ${filename}`);
   };
 
   const clearAll = () => {
-    if (window.confirm('هل أنت متأكد من رغبتك في مسح كافة البيانات والملفات المرفوعة؟')) {
+    if (window.confirm('Are you sure you want to clear all data and uploaded files?')) {
       setLoadedFiles([]);
       setAggregatedData([]);
       setSearchTerm('');
-      triggerToast('تم مسح جميع البيانات بنجاح.');
+      triggerToast('All data cleared successfully.');
     }
   };
 
@@ -249,11 +265,11 @@ export default function App() {
       const fileList: File[] = Array.from(files);
       fileList.forEach(file => {
         if (!file.name.endsWith('.csv')) {
-          triggerToast('نحن ندعم ملفات CSV التفاعلية فقط.');
+          triggerToast('Only CSV files are supported.');
           return;
         }
         if (loadedFiles.some(f => f.name === file.name)) {
-          triggerToast(`الملف مرفوع مسبقاً: ${file.name}`);
+          triggerToast(`File already uploaded: ${file.name}`);
           return;
         }
 
@@ -270,7 +286,7 @@ export default function App() {
   // Excel builder incorporating custom options
   const performExport = () => {
     if (aggregatedData.length === 0) {
-      triggerToast('لا توجد بيانات متاحة للتصدير حالياً.');
+      triggerToast('No data available for export.');
       return;
     }
 
@@ -281,7 +297,7 @@ export default function App() {
           const [mo, yr] = m.split('_').map(Number);
           return {
             key: m,
-            label: `${MONTHS_AR[mo] || mo} ${yr}`,
+            label: `${MONTHS_EN[mo] || mo} ${yr}`,
             year: yr,
             month: mo,
           };
@@ -305,18 +321,18 @@ export default function App() {
 
     const monthList = getMonthsAndYears();
     if (monthList.length === 0) {
-      triggerToast('لا توجد فترات زمنية تطابق التصفية الاختيارية.');
+      triggerToast('No time periods match the selected filters.');
       return;
     }
 
     const activeNats = exportNats.filter(Boolean);
     if (activeNats.length === 0) {
-      triggerToast('الرجاء اختيار جنسية واحدة على الأقل للتصدير.');
+      triggerToast('Please select at least one nationality for export.');
       return;
     }
 
     if (!exportMetrics.patients && !exportMetrics.visits) {
-      triggerToast('الرجاء اختيار مؤشر واحد على الأقل (مرضى أو زيارات).');
+      triggerToast('Please select at least one metric (Patients or Visits).');
       return;
     }
 
@@ -353,7 +369,7 @@ export default function App() {
     const sd: any[][] = [];
 
     // Header 1
-    const h1 = ['الشهر', 'المؤسسة الصحية'];
+    const h1 = ['Month', 'Medical Establishment'];
     activeNats.forEach(n => {
       const natLabel = NATIONALITIES_MAP[n]?.label || n;
       if (exportMetrics.patients && exportMetrics.visits) {
@@ -363,9 +379,9 @@ export default function App() {
       }
     });
     if (exportMetrics.patients && exportMetrics.visits) {
-      h1.push('الإجمالي', '');
+      h1.push('Total', '');
     } else {
-      h1.push('الإجمالي');
+      h1.push('Total');
     }
     sd.push(h1);
 
@@ -373,19 +389,19 @@ export default function App() {
     const h2 = ['', ''];
     activeNats.forEach(() => {
       if (exportMetrics.patients && exportMetrics.visits) {
-        h2.push('مرضى', 'زيارات');
+        h2.push('Patients', 'Visits');
       } else if (exportMetrics.patients) {
-        h2.push('مرضى');
+        h2.push('Patients');
       } else {
-        h2.push('زيارات');
+        h2.push('Visits');
       }
     });
     if (exportMetrics.patients && exportMetrics.visits) {
-      h2.push('مرضى', 'زيارات');
+      h2.push('Patients', 'Visits');
     } else if (exportMetrics.patients) {
-      h2.push('مرضى');
+      h2.push('Patients');
     } else {
-      h2.push('زيارات');
+      h2.push('Visits');
     }
     sd.push(h2);
 
@@ -466,7 +482,7 @@ export default function App() {
       });
 
       // Monthly Sum Row
-      const sr = [`مجموع ${m.label}`, ''];
+      const sr = [`Subtotal ${m.label}`, ''];
       activeNats.forEach(n => {
         if (exportMetrics.patients && exportMetrics.visits) {
           sr.push(String(mNatBreakdown[n].p), String(mNatBreakdown[n].v));
@@ -490,7 +506,7 @@ export default function App() {
     });
 
     // Separator line
-    sd.push(['إجمالي المؤسسات التراكمي', '']);
+    sd.push(['Cumulative Institutional Totals', '']);
 
     // Establishment wise totals
     ests.forEach(est => {
@@ -515,7 +531,7 @@ export default function App() {
     });
 
     // Grand totals
-    const grow = ['المجموع الكلي', ''];
+    const grow = ['Grand Total', ''];
     activeNats.forEach(n => {
       if (exportMetrics.patients && exportMetrics.visits) {
         grow.push(String(overallNatBreakdown[n].p), String(overallNatBreakdown[n].v));
@@ -542,13 +558,13 @@ export default function App() {
       ...activeNats.flatMap(() => exportMetrics.patients && exportMetrics.visits ? [{ wch: 10 }, { wch: 10 }] : [{ wch: 12 }]),
       ...(exportMetrics.patients && exportMetrics.visits ? [{ wch: 12 }, { wch: 12 }] : [{ wch: 14 }])
     ];
-    XLSX.utils.book_append_sheet(wb, ws, 'إحصائية المرضى المفلترة');
+    XLSX.utils.book_append_sheet(wb, ws, 'Filtered Health Summary');
 
     // Sheet 2: Raw data for reference
-    const raw: any[][] = [['الشهر', 'السنة', 'المؤسسة', 'الجنسية', 'عدد المرضى', 'عدد الزيارات']];
+    const raw: any[][] = [['Month', 'Year', 'Establishment', 'Nationality', 'Patients', 'Visits']];
     filteredRows.forEach(r => {
       const natLabel = NATIONALITIES_MAP[r.NATIONALITY]?.label || r.NATIONALITY;
-      const moLabel = MONTHS_AR[Number(r.Month)] || r.Month;
+      const moLabel = MONTHS_EN[Number(r.Month)] || r.Month;
       raw.push([moLabel, r.Year, r.ESTABLISHMENT, natLabel, r.patients, r.visits]);
     });
     const ws2 = XLSX.utils.aoa_to_sheet(raw);
@@ -560,14 +576,14 @@ export default function App() {
       { wch: 14 },
       { wch: 14 }
     ];
-    XLSX.utils.book_append_sheet(wb, ws2, 'البيانات الخام المفلترة');
+    XLSX.utils.book_append_sheet(wb, ws2, 'Raw Filtered Data');
 
     const t = new Date();
     const datestr = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
-    XLSX.writeFile(wb, `إحصائية_ظفار_مخصصة_${datestr}.xlsx`);
+    XLSX.writeFile(wb, `Dhofar_Health_Statistics_${datestr}.xlsx`);
     
     setShowExportModal(false);
-    triggerToast('✓ تم تصدير ملف الـ Excel وفق خيارات الفلترة بنجاح.');
+    triggerToast('✓ Excel export completed successfully.');
   };
 
   // Trigger opening configuration modal
@@ -605,18 +621,18 @@ export default function App() {
     if (items.length === 0) return '—';
     const first = items[0];
     const last = items[items.length - 1];
-    if (items.length === 1) return `${MONTHS_AR[first.month] || first.month} ${first.year}`;
-    return `${MONTHS_AR[first.month] || first.month} ${first.year} إلى ${MONTHS_AR[last.month] || last.month} ${last.year}`;
+    if (items.length === 1) return `${MONTHS_EN[first.month] || first.month} ${first.year}`;
+    return `${MONTHS_EN[first.month] || first.month} ${first.year} to ${MONTHS_EN[last.month] || last.month} ${last.year}`;
   };
 
   const totalFiles = loadedFiles.length;
-  const totalRecordsCount = loadedFiles.reduce((acc, curr) => acc + curr.rowsCount, 0);
+  const totalRecordsCount = loadedFiles.reduce((acc, curr) => acc + curr.recordsCount, 0);
 
   // Helper lists for dropdowns in modal
   const uniqueMonthsList = (Array.from(new Set(aggregatedData.map(r => `${r.Month}_${r.Year}`))) as string[])
     .map(m => {
       const [mo, yr] = m.split('_').map(Number);
-      return { key: m, level: yr * 12 + mo, label: `${MONTHS_AR[mo] || mo} ${yr}` };
+      return { key: m, level: yr * 12 + mo, label: `${MONTHS_EN[mo] || mo} ${yr}` };
     })
     .sort((a, b) => a.level - b.level);
 
@@ -624,17 +640,21 @@ export default function App() {
 
   return (
     <div 
-      className="flex h-screen w-screen overflow-hidden bg-slate-50 dark:bg-slate-950 font-sans select-none relative"
+      className={`flex h-screen w-screen overflow-hidden font-sans select-none relative transition-colors duration-500 ${
+        themePreset === 'emerald-aurora' 
+          ? 'bg-[#030706] text-slate-100 selection:bg-emerald-500/30' 
+          : 'bg-slate-50 dark:bg-slate-950 text-slate-800'
+      }`}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
       {/* Background Drag Overlay */}
       {isDragging && (
-        <div className="absolute inset-0 bg-slate-900/90 backdrop-blur-sm z-50 flex flex-col items-center justify-center text-slate-100 border-4 border-dashed border-blue-500 m-5 rounded-3xl pointer-events-none">
-          <Upload className="w-16 h-16 mb-4 animate-bounce text-blue-500" />
-          <h2 className="text-xl font-bold mb-2">أفلت ملفات الـ CSV هنا</h2>
-          <p className="text-xs text-slate-400">سيتم دمج وتحليل البيانات التفاعلية بشكل فوري</p>
+        <div className="absolute inset-0 bg-slate-900/90 backdrop-blur-sm z-50 flex flex-col items-center justify-center text-slate-100 border-4 border-dashed border-emerald-500 m-5 rounded-3xl pointer-events-none">
+          <Upload className="w-16 h-16 mb-4 animate-bounce text-emerald-500" />
+          <h2 className="text-xl font-bold mb-2">Drop CSV Files Here</h2>
+          <p className="text-xs text-slate-400">Interactive statistical data will be aggregated instantly</p>
         </div>
       )}
 
@@ -644,22 +664,28 @@ export default function App() {
         setView={setView} 
         loadedFiles={loadedFiles} 
         onRemoveFile={removeFile} 
+        themePreset={themePreset}
+        toggleThemePreset={toggleThemePreset}
       />
 
       {/* Frame Container */}
       <div className="flex-1 flex flex-col h-full min-w-0">
         
         {/* Topbar Layout */}
-        <header className="bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-850 py-4 px-8 flex items-center justify-between shrink-0 flex-wrap gap-4 select-none">
-          <div className="text-right">
-            <h1 className="text-sm font-bold text-slate-950 dark:text-white flex items-center gap-2 justify-end tracking-tight">
-              <HeartPulse className="w-4 h-4 text-blue-600" />
-              <span>إحصائية المرضى اليمنيين وقيد الدراسة والبدون — محافظة ظفار</span>
+        <header className={`py-4 px-8 flex items-center justify-between shrink-0 flex-wrap gap-4 select-none border-b transition-all duration-300 ${
+          themePreset === 'emerald-aurora'
+            ? 'bg-[#050C0A]/90 backdrop-blur-md border-emerald-500/15 text-white'
+            : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-850'
+        }`}>
+          <div>
+            <h1 className="text-sm font-bold flex items-center gap-2 tracking-tight">
+              <HeartPulse className={`w-4 h-4 ${themePreset === 'emerald-aurora' ? 'text-emerald-400' : 'text-blue-600'}`} />
+              <span>Dhofar Patient Indicator Watch — Yemeni, Under Investigation & Bidoon</span>
             </h1>
-            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 font-semibold select-all" dir="rtl">
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 font-semibold select-all">
               {totalFiles > 0 
-                ? `مشاهدة نشطة لـ ${totalFiles.toLocaleString('ar-SA')} ملف — تضمّ ${totalRecordsCount.toLocaleString('ar-SA')} سجل تفصيلي` 
-                : 'ارفع ملف CSV تفاعلي لبدء عرض التليمتري والبيانات الميدانية.'
+                ? `Active view of ${totalFiles.toLocaleString('en-US')} files — containing ${totalRecordsCount.toLocaleString('en-US')} records` 
+                : 'Upload interactive CSV datasets to begin real-time telemetry analysis.'
               }
             </p>
           </div>
@@ -667,19 +693,22 @@ export default function App() {
           {/* Search bar inside header to look native and integrated */}
           {totalFiles > 0 && (
             <div className="relative w-full max-w-xs order-last sm:order-none">
-              <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="البحث بتصفية المؤسسات الصحية..."
-                className="w-full pl-3 pr-9 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 rounded-xl text-[11px] font-bold text-right text-slate-800 dark:text-white placeholder-slate-400 transition-all outline-none"
-                dir="rtl"
+                placeholder="Search medical establishments..."
+                className={`w-full pr-3 pl-9 py-2 rounded-xl text-[11px] font-bold transition-all outline-none ${
+                  themePreset === 'emerald-aurora'
+                    ? 'bg-slate-900/60 border border-emerald-500/20 text-white placeholder-slate-500 focus:border-emerald-500/60 focus:ring-2 focus:ring-emerald-500/10'
+                    : 'bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 text-slate-800 dark:text-white placeholder-slate-400'
+                }`}
               />
               {searchTerm && (
                 <button
                   onClick={() => setSearchTerm('')}
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 bg-transparent border-none cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 bg-transparent border-none cursor-pointer"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -689,34 +718,60 @@ export default function App() {
 
           {/* Action Triggers */}
           <div className="flex items-center gap-2.5">
+            {/* Theme Toggle Button */}
+            <button
+              onClick={toggleThemePreset}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border font-bold text-xs transition-all duration-200 cursor-pointer shadow-sm ${
+                themePreset === 'emerald-aurora'
+                  ? 'bg-gradient-to-r from-emerald-500/20 to-teal-500/25 text-emerald-400 border-emerald-500/30 hover:from-emerald-500/30'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-250 border-slate-200 dark:border-slate-700 hover:bg-slate-50'
+              }`}
+              title="Toggle theme view (Classic vs. Futuristic Emerald Aurora Space)"
+            >
+              <Sparkles className={`w-3.5 h-3.5 ${themePreset === 'emerald-aurora' ? 'animate-pulse text-emerald-400' : 'text-amber-500'}`} />
+              <span>{themePreset === 'emerald-aurora' ? 'Emerald Aurora' : 'Classic Theme'}</span>
+            </button>
+
             {totalFiles > 0 && (
               <>
                 <button
                   onClick={clearAll}
-                  className="flex items-center gap-2 px-4.5 py-2.5 rounded-xl border border-rose-100 hover:bg-rose-50/50 text-rose-600 transition-all text-xs font-bold cursor-pointer bg-white"
-                  title="مسح كافة البيانات المخزنة"
+                  className={`flex items-center gap-2 px-4.5 py-2.5 rounded-xl border transition-all text-xs font-bold cursor-pointer bg-white ${
+                    themePreset === 'emerald-aurora'
+                      ? 'bg-transparent border-rose-500/30 text-rose-400 hover:bg-rose-500/10'
+                      : 'border-rose-100 hover:bg-rose-50/50 text-rose-600 bg-white'
+                  }`}
+                  title="Clear all uploaded data files"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span>مسح الكل</span>
+                  <span>Clear All</span>
                 </button>
 
                 <button
                   onClick={handleExportClick}
-                  className="flex items-center gap-2 px-4.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-all text-xs font-bold cursor-pointer border-0 shadow-sm"
-                  title="تصدير لملف Excel احترافي مع خيارات الفلترة"
+                  className={`flex items-center gap-2 px-4.5 py-2.5 rounded-xl text-white transition-all text-xs font-bold cursor-pointer border-0 shadow-sm ${
+                    themePreset === 'emerald-aurora'
+                      ? 'bg-emerald-500 hover:bg-emerald-600 shadow-[0_0_15px_rgba(16,185,129,0.2)]'
+                      : 'bg-emerald-600 hover:bg-emerald-700'
+                  }`}
+                  title="Export reports into customized Excel formatting"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5" />
-                  <span>تصدير Excel</span>
+                  <span>Export Excel</span>
                 </button>
               </>
             )}
 
             <label 
               htmlFor="csv-uploader" 
-              className="flex items-center gap-2 px-4.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-all text-xs font-bold cursor-pointer border-0 shadow-sm"
+              className={`flex items-center gap-2 px-4.5 py-2.5 rounded-xl text-white transition-all text-xs font-bold cursor-pointer border-0 shadow-sm ${
+                themePreset === 'emerald-aurora'
+                  ? 'bg-teal-500 hover:bg-teal-600 shadow-[0_0_15px_rgba(20,184,166,0.2)]'
+                  : 'bg-blue-600 hover:bg-blue-700'
+              }`}
             >
               <Upload className="w-3.5 h-3.5" />
-              <span>رفع ملف</span>
+              <span>Upload CSV</span>
             </label>
             <input 
               id="csv-uploader"
@@ -735,7 +790,7 @@ export default function App() {
             
             {/* Debug Banner */}
             {debugBox && (
-              <div className="bg-rose-50/50 border border-rose-100 rounded-2xl p-4 text-xs text-rose-600 flex items-start gap-2.5 shadow-sm text-right justify-between select-text animate-pulse">
+              <div className="bg-rose-50/50 border border-rose-100 rounded-2xl p-4 text-xs text-rose-600 flex items-start gap-2.5 shadow-sm justify-between select-text animate-pulse">
                 <p className="flex-1 leading-relaxed">{debugBox}</p>
                 <button onClick={() => setDebugBox(null)} className="text-rose-400 hover:text-rose-600 p-0.5 bg-transparent border-0 cursor-pointer">
                   <X className="w-3.5 h-3.5" />
@@ -748,23 +803,35 @@ export default function App() {
               <motion.div 
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="flex flex-col items-center justify-center p-20 text-center border border-slate-100 dark:border-slate-850 rounded-3xl bg-white dark:bg-slate-900 shadow-sm max-w-2xl mx-auto mt-12"
+                className={`flex flex-col items-center justify-center p-20 text-center border rounded-3xl shadow-sm max-w-2xl mx-auto mt-12 transition-all ${
+                  themePreset === 'emerald-aurora'
+                    ? 'bg-white border-[#cbdcd5] text-[#1c4b3d] shadow-[0_4px_22px_0_rgba(16,185,129,0.03)]'
+                    : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-850'
+                }`}
               >
-                <div className="w-16 h-16 rounded-2xl bg-blue-500/10 dark:bg-blue-500/5 flex items-center justify-center mb-6 border border-blue-500/20">
-                  <Upload className="w-7 h-7 text-blue-600" />
+                <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-6 border ${
+                  themePreset === 'emerald-aurora'
+                    ? 'bg-emerald-50 border-[#cbdcd5] text-emerald-600'
+                    : 'bg-blue-500/10 dark:bg-blue-500/5 border-blue-500/20 text-blue-600'
+                }`}>
+                  <Upload className="w-7 h-7" />
                 </div>
-                <h3 className="text-lg font-extrabold text-slate-900 dark:text-white mb-2 tracking-tight">ارفع ملفات المؤشرات الإحصائية لمحافظة ظفار</h3>
+                <h3 className="text-lg font-extrabold mb-2 tracking-tight">Upload Dhofar Patient Indicator Data Files</h3>
                 <p className="text-xs text-slate-400 dark:text-slate-500 max-w-md leading-relaxed mb-8">
-                  يرجى رفع ملف أو أكثر بصيغة <code className="font-mono bg-slate-50 dark:bg-slate-900 border border-slate-200 px-1 py-0.5 rounded text-rose-500 font-bold mx-0.5 text-[11px] border-none">.csv</code> تحتوي على حقول الفرز المعتمدة (الشهور، المستشفيات، الجنسية، وعدد الحالات) لعرض الرسوم البيانية التفاعلية والجداول التلخيصية.
+                  Import one or more database <code className="font-mono bg-slate-100 dark:bg-slate-800 text-rose-500 font-bold px-1.5 py-0.5 rounded text-[11px] border-none">.csv</code> templates tracking monthly outpatient figures, establishments, and demographic breakdowns to generate interactive clinical charts.
                 </p>
                 
                 <div className="flex flex-wrap items-center justify-center gap-3">
                   <label 
                     htmlFor="csv-uploader-centered" 
-                    className="flex items-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer transition-all border-0 shadow-sm"
+                    className={`flex items-center gap-2 px-6 py-3 rounded-xl text-white text-xs font-bold cursor-pointer transition-all border-0 shadow-sm ${
+                      themePreset === 'emerald-aurora'
+                        ? 'bg-emerald-500 hover:bg-emerald-600'
+                        : 'bg-blue-600 hover:bg-blue-700'
+                    }`}
                   >
                     <Upload className="w-4 h-4" />
-                    <span>تحديد ملفات الـ CSV</span>
+                    <span>Select CSV Files</span>
                   </label>
                   <input 
                     id="csv-uploader-centered"
@@ -785,44 +852,48 @@ export default function App() {
               >
                 {/* Search Feedback warning if filtered to zero */}
                 {filteredData.length === 0 && (
-                  <div className="p-8 text-center bg-amber-500/5 border border-amber-500/20 rounded-3xl text-xs font-bold text-amber-600 leading-relaxed" dir="rtl">
-                    ⚠️ لم نجد نتائج تطابق بحثك عن "<span className="underline select-text font-extrabold">{searchTerm}</span>". يرجى التحقق من الاسم أو مسح الفلترة لعرض كافة البيانات المتاحة.
+                  <div className="p-8 text-center bg-amber-500/5 border border-amber-500/20 rounded-3xl text-xs font-bold text-amber-600 leading-relaxed">
+                    ⚠️ No healthcare establishments match your search "<span className="underline select-text font-extrabold">{searchTerm}</span>". Try another name or clear search to reset.
                   </div>
                 )}
 
                 {/* 1. Summary KPIs row */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                   <KPICard 
-                    title="إجمالي المرضى" 
-                    value={totalPatients.toLocaleString('ar-SA')} 
+                    title="Total Beneficiary Patients" 
+                    value={totalPatients.toLocaleString('en-US')} 
                     subtitle={getMonthsAndYearsString()}
                     icon={Users}
-                    color="text-blue-600"
-                    stripeColor="#2563EB"
+                    color={themePreset === 'emerald-aurora' ? 'text-emerald-400' : 'text-blue-600'}
+                    stripeColor={themePreset === 'emerald-aurora' ? '#10B981' : '#2563EB'}
+                    themePreset={themePreset}
                   />
                   <KPICard 
-                    title="إجمالي الزيارات" 
-                    value={totalVisits.toLocaleString('ar-SA')} 
-                    subtitle={`${totalRecordsCount.toLocaleString('ar-SA')} سجل مجمّع`}
+                    title="Total Visits Logged" 
+                    value={totalVisits.toLocaleString('en-US')} 
+                    subtitle={`${totalRecordsCount.toLocaleString('en-US')} lines aggregated`}
                     icon={Calendar}
-                    color="text-emerald-600"
-                    stripeColor="#10B981"
+                    color={themePreset === 'emerald-aurora' ? 'text-teal-400' : 'text-emerald-600'}
+                    stripeColor={themePreset === 'emerald-aurora' ? '#14B8A6' : '#10B981'}
+                    themePreset={themePreset}
                   />
                   <KPICard 
-                    title="المؤسسات الصحية" 
-                    value={totalEsts} 
-                    subtitle="مستشفيات ومراكز صحية نشطة"
+                    title="Medical Establishments" 
+                    value={totalEsts.toLocaleString('en-US')} 
+                    subtitle="Active healthcare providers"
                     icon={Building2}
                     color="text-amber-500"
                     stripeColor="#F59E0B"
+                    themePreset={themePreset}
                   />
                   <KPICard 
-                    title="معدل الزيارة لكل مريض" 
+                    title="Visits per Patient Ratio" 
                     value={visitRatio} 
-                    subtitle="متوسط تكرار زيارة المرضى"
+                    subtitle="Average frequency index"
                     icon={Activity}
                     color="text-violet-500"
                     stripeColor="#8B5CF6"
+                    themePreset={themePreset}
                   />
                 </div>
 
@@ -837,7 +908,7 @@ export default function App() {
                         exit={{ opacity: 0, y: -10 }}
                         transition={{ duration: 0.2 }}
                       >
-                        <DashboardView aggregatedData={filteredData} />
+                        <DashboardView aggregatedData={filteredData} themePreset={themePreset} />
                       </motion.div>
                     )}
                     {activeView === 'table' && (
@@ -848,7 +919,7 @@ export default function App() {
                         exit={{ opacity: 0, y: -10 }}
                         transition={{ duration: 0.2 }}
                       >
-                        <TableView aggregatedData={filteredData} />
+                        <TableView aggregatedData={filteredData} themePreset={themePreset} />
                       </motion.div>
                     )}
                     {activeView === 'charts' && (
@@ -859,7 +930,7 @@ export default function App() {
                         exit={{ opacity: 0, y: -10 }}
                         transition={{ duration: 0.2 }}
                       >
-                        <ChartsView aggregatedData={filteredData} />
+                        <ChartsView aggregatedData={filteredData} themePreset={themePreset} />
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -875,7 +946,7 @@ export default function App() {
       {/* Advanced Interactive Excel Exporter Config Dialog / Modal */}
       <AnimatePresence>
         {showExportModal && (
-          <div className="fixed inset-0 z-50 overflow-y-auto" dir="rtl">
+          <div className="fixed inset-0 z-50 overflow-y-auto">
             <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
               
               {/* Overlay Backdrop */}
@@ -894,12 +965,18 @@ export default function App() {
                 initial={{ opacity: 0, scale: 0.95, y: 20 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                className="inline-block w-full max-w-lg p-8 my-8 overflow-hidden text-right align-middle transition-all transform bg-white dark:bg-slate-900 shadow-2xl rounded-3xl border border-slate-100 dark:border-slate-800"
+                className={`inline-block w-full max-w-lg p-8 my-8 overflow-hidden text-left align-middle transition-all transform rounded-3xl border shadow-2xl ${
+                  themePreset === 'emerald-aurora'
+                    ? 'bg-[#091512] border-emerald-500/25 text-white shadow-[0_0_40px_rgba(16,185,129,0.15)]'
+                    : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800'
+                }`}
               >
-                <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4 mb-6">
+                <div className={`flex items-center justify-between border-b pb-4 mb-6 ${
+                  themePreset === 'emerald-aurora' ? 'border-emerald-500/15' : 'border-slate-100 dark:border-slate-800'
+                }`}>
                   <div className="flex items-center gap-2">
-                    <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
-                    <h3 className="text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">خيارات تصفية وتجهيز ملف الـ Excel</h3>
+                    <FileSpreadsheet className="w-5 h-5 text-emerald-500" />
+                    <h3 className="text-sm font-extrabold text-slate-950 dark:text-white tracking-tight">Configure Excel Spreadsheet Export Criteria</h3>
                   </div>
                   <button 
                     onClick={() => setShowExportModal(false)} 
@@ -913,14 +990,18 @@ export default function App() {
                   
                   {/* Scope 1: Time range bounds */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2">النطاق الزمني للتصدير</label>
+                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2">Export Date Range Filter</label>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <span className="block text-[10px] text-slate-400 mb-1">من شهر</span>
+                        <span className="block text-[10px] text-slate-400 mb-1">From Month</span>
                         <select
                           value={exportStartMonth}
                           onChange={(e) => setExportStartMonth(e.target.value)}
-                          className="w-full p-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-right outline-none text-slate-800 dark:text-white"
+                          className={`w-full p-2 border rounded-xl text-xs font-semibold outline-none text-left ${
+                            themePreset === 'emerald-aurora'
+                              ? 'bg-slate-900 border-emerald-500/20 text-white'
+                              : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white'
+                          }`}
                         >
                           {uniqueMonthsList.map(m => (
                             <option key={m.key} value={m.key}>{m.label}</option>
@@ -929,11 +1010,15 @@ export default function App() {
                       </div>
                       
                       <div>
-                        <span className="block text-[10px] text-slate-400 mb-1">إلى شهر</span>
+                        <span className="block text-[10px] text-slate-400 mb-1">To Month</span>
                         <select
                           value={exportEndMonth}
                           onChange={(e) => setExportEndMonth(e.target.value)}
-                          className="w-full p-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-right outline-none text-slate-800 dark:text-white"
+                          className={`w-full p-2 border rounded-xl text-xs font-semibold outline-none text-left ${
+                            themePreset === 'emerald-aurora'
+                              ? 'bg-slate-900 border-emerald-500/20 text-white'
+                              : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-white'
+                          }`}
                         >
                           {uniqueMonthsList.map(m => (
                             <option key={m.key} value={m.key}>{m.label}</option>
@@ -945,40 +1030,48 @@ export default function App() {
 
                   {/* Scope 2: Metric selectors */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2.5">المؤشرات المطلوبة (أعمدة الإجمالي)</label>
-                    <div className="flex flex-wrap gap-4 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-slate-100 dark:border-slate-800">
-                      <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-bold text-slate-700 dark:text-slate-350">
+                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2.5">Required Indicators (Total Columns)</label>
+                    <div className={`flex flex-wrap gap-4 p-3 rounded-2xl border ${
+                      themePreset === 'emerald-aurora'
+                        ? 'bg-slate-900/60 border-emerald-500/15'
+                        : 'bg-slate-50 dark:bg-slate-800/50 border-slate-100 dark:border-slate-800'
+                    }`}>
+                      <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-bold text-slate-700 dark:text-slate-300">
                         <input
                           type="checkbox"
                           checked={exportMetrics.patients}
                           onChange={(e) => setExportMetrics(prev => ({ ...prev, patients: e.target.checked }))}
-                          className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 w-4 h-4 ml-1"
+                          className="rounded border-slate-350 text-emerald-600 focus:ring-emerald-500 w-4 h-4 mr-1"
                         />
-                        <span>إجمالي المرضى المستفيدين</span>
+                        <span>Total Beneficiary Patients</span>
                       </label>
 
-                      <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-bold text-slate-700 dark:text-slate-350">
+                      <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-bold text-slate-700 dark:text-slate-300">
                         <input
                           type="checkbox"
                           checked={exportMetrics.visits}
                           onChange={(e) => setExportMetrics(prev => ({ ...prev, visits: e.target.checked }))}
-                          className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 w-4 h-4 ml-1"
+                          className="rounded border-slate-350 text-emerald-600 focus:ring-emerald-500 w-4 h-4 mr-1"
                         />
-                        <span>إجمالي الزيارات التفصيلية</span>
+                        <span>Total Detailed Visits</span>
                       </label>
                     </div>
                   </div>
 
                   {/* Scope 3: Nationalities checkmarks list */}
                   <div>
-                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2">الجنسيات المعتمدة للدمج والحساب</label>
-                    <p className="text-[10px] text-slate-400 mb-2.5">سيتم استبعاد الجنسيات غير المحددة في ملف التصدير التراكمي.</p>
-                    <div className="space-y-2 max-h-36 overflow-y-auto p-2 border border-slate-100 dark:border-slate-800 rounded-2xl">
+                    <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2">Approved Demographics for Merging</label>
+                    <p className="text-[10px] text-slate-400 mb-2.5">Unselected demographics will be omitted from the exported spreadsheet values.</p>
+                    <div className={`space-y-2 max-h-36 overflow-y-auto p-2 border rounded-2xl ${
+                      themePreset === 'emerald-aurora' ? 'border-emerald-500/15' : 'border-slate-100 dark:border-slate-800'
+                    }`}>
                       {filterNationalitiesAvailable.map(nat => {
                         const info = NATIONALITIES_MAP[nat] || { label: nat, color: '#000' };
                         const isChecked = exportNats.includes(nat);
                         return (
-                          <label key={nat} className="flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/80 cursor-pointer text-xs font-bold transition-colors">
+                          <label key={nat} className={`flex items-center justify-between p-2 rounded-xl cursor-pointer text-xs font-bold transition-colors ${
+                            themePreset === 'emerald-aurora' ? 'hover:bg-emerald-500/10' : 'hover:bg-slate-50 dark:hover:bg-slate-800'
+                          }`}>
                             <span className="flex items-center gap-2">
                               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: info.color }} />
                               <span className="text-slate-800 dark:text-slate-300">{info.label}</span>
@@ -993,7 +1086,7 @@ export default function App() {
                                   setExportNats(prev => [...prev, nat]);
                                 }
                               }}
-                              className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4"
+                              className="rounded border-slate-300 text-emerald-500 focus:ring-emerald-500 w-4 h-4"
                             />
                           </label>
                         );
@@ -1004,18 +1097,28 @@ export default function App() {
                 </div>
 
                 {/* Footer and confirm buttons */}
-                <div className="mt-8 flex items-center justify-end gap-2.5 border-t border-slate-100 dark:border-slate-800 pt-5">
+                <div className={`mt-8 flex items-center justify-end gap-2.5 border-t pt-5 ${
+                  themePreset === 'emerald-aurora' ? 'border-emerald-500/15' : 'border-slate-100 dark:border-slate-800'
+                }`}>
                   <button
                     onClick={() => setShowExportModal(false)}
-                    className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 text-xs font-bold transition-all cursor-pointer bg-transparent"
+                    className={`px-5 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer bg-transparent ${
+                      themePreset === 'emerald-aurora'
+                        ? 'border-emerald-500/20 hover:bg-emerald-500/10 text-emerald-400'
+                        : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400'
+                    }`}
                   >
-                    إلغاء
+                    Cancel
                   </button>
                   <button
                     onClick={performExport}
-                    className="px-6 py-2.5 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs font-extrabold transition-all border-none cursor-pointer flex items-center gap-1.5 shadow-sm"
+                    className={`px-6 py-2.5 rounded-xl text-white text-xs font-extrabold transition-all border-none cursor-pointer flex items-center gap-1.5 shadow-sm ${
+                      themePreset === 'emerald-aurora'
+                        ? 'bg-emerald-500 hover:bg-emerald-600 shadow-[0_0_15px_rgba(16,185,129,0.3)]'
+                        : 'bg-emerald-600 hover:bg-emerald-700'
+                    }`}
                   >
-                    <span>تحميل ملف الـ Excel</span>
+                    <span>Download Excel</span>
                     <ArrowUpRight className="w-3.5 h-3.5 transform rotate-90" />
                   </button>
                 </div>
@@ -1033,9 +1136,15 @@ export default function App() {
             initial={{ opacity: 0, y: 50, x: '-50%' }}
             animate={{ opacity: 1, y: 0, x: '-50%' }}
             exit={{ opacity: 0, y: 20, x: '-50%' }}
-            className="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-slate-900 border border-slate-800 rounded-2xl px-5 py-3.5 shadow-2xl flex items-center gap-3.5 z-50 text-xs font-bold text-slate-100"
+            className={`fixed bottom-6 left-1/2 transform -translate-x-1/2 border rounded-2xl px-5 py-3.5 shadow-2xl flex items-center gap-3.5 z-50 text-xs font-bold ${
+              themePreset === 'emerald-aurora'
+                ? 'bg-[#081512] border-emerald-500/30 text-emerald-300'
+                : 'bg-slate-900 border-slate-800 text-slate-100'
+            }`}
           >
-            <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping shrink-0" />
+            <div className={`w-2.5 h-2.5 rounded-full animate-ping shrink-0 ${
+              themePreset === 'emerald-aurora' ? 'bg-emerald-400' : 'bg-emerald-500'
+            }`} />
             <span>{toast.message}</span>
           </motion.div>
         )}
