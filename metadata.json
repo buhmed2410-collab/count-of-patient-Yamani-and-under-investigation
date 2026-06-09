@@ -1,0 +1,6 @@
+{
+  "name": "لوحة إحصائيات المرضى - محافظة ظفار",
+  "description": "لوحة تحكم تفاعلية لعرض وتحليل إحصائيات المرضى والزيارات في محافظة ظفار بسلطنة عمان",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
